@@ -1,4 +1,3 @@
-import time
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -13,14 +12,16 @@ from api.models.domain import ProviderType
 from api.providers.base import ProviderNotImplementedError, ProviderPathNotFoundError
 
 
-def test_ttl_cache():
+def test_ttl_cache(monkeypatch):
+    current_time = 1000.0
+    monkeypatch.setattr("api.explore.time.time", lambda: current_time)
     cache = SimpleTTLCache(ttl=1)
     cache["key"] = "value"
     assert "key" in cache
     assert cache["key"] == "value"
 
-    # Wait for expiration
-    time.sleep(1.1)
+    # Advance clock past TTL expiration without real sleep
+    current_time += 1.1
     assert "key" not in cache
 
 

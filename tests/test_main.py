@@ -209,7 +209,9 @@ def test_post_logs_truncation(tmp_path, monkeypatch, setup_env):
     assert len(returned_log) == 100 + len("[TRUNCATED...]\n")
 
 
-def test_get_branches(setup_env):
+@patch("api.providers.github.GitHubProvider.fetch_branches")
+def test_get_branches(mock_branches, setup_env):
+    mock_branches.return_value = ["main"]
     api_headers, _ = setup_env
     response = client.get(
         "/api/branches?provider=github&owner=test&repo=testrepo",
@@ -304,15 +306,19 @@ def test_api_token_endpoints_reject_basic_oauth_and_unauthenticated(setup_env):
 def test_public_read_optional_login_vs_write_requires_login():
     # Read endpoints allow unauthenticated access (200 OK)
     assert client.get("/", headers={"Accept": "text/html"}).status_code == 200
-    with patch("api.providers.github.GitHubProvider.fetch_status") as mock_fetch:
+    with (
+        patch("api.providers.github.GitHubProvider.fetch_status") as mock_fetch,
+        patch("api.providers.github.GitHubProvider.fetch_logs") as mock_logs,
+    ):
         mock_fetch.return_value = {"status": "success"}
+        mock_logs.return_value = "mocked log"
         assert client.get("/api/status").status_code == 200
-    assert (
-        client.get(
-            "/api/logs?provider=github&owner=testowner&repo=testrepo"
-        ).status_code
-        == 200
-    )
+        assert (
+            client.get(
+                "/api/logs?provider=github&owner=testowner&repo=testrepo"
+            ).status_code
+            == 200
+        )
     assert client.get("/api/providers").status_code == 200
     assert client.get("/api/version").status_code == 200
 

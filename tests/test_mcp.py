@@ -197,7 +197,9 @@ def test_mcp_get_status(mock_fetch, setup_env):
     assert data["result"]["repo_url"] == "http://repo.com"
 
 
-def test_mcp_get_logs(setup_env):
+@patch("api.providers.github.GitHubProvider.fetch_logs")
+def test_mcp_get_logs(mock_fetch_logs, setup_env):
+    mock_fetch_logs.return_value = "mocked build log"
     headers, _ = setup_env
     storage.add_repo("github", "testowner", "testrepo", None, "wf_1", None)
     response = client.post(
@@ -220,7 +222,9 @@ def test_mcp_get_logs(setup_env):
     )
 
 
-def test_mcp_get_logs_with_branch(setup_env):
+@patch("api.providers.github.GitHubProvider.fetch_logs")
+def test_mcp_get_logs_with_branch(mock_fetch_logs, setup_env):
+    mock_fetch_logs.return_value = "mocked branch log"
     headers, _ = setup_env
     storage.add_repo("github", "testowner", "testrepo", None, "wf_1", "feature-branch")
     response = client.post(
@@ -249,7 +253,7 @@ async def test_mcp_wait(mock_sleep, mock_fetch, setup_env):
     headers, _ = setup_env
 
     async def fake_sleep(seconds):
-        await original_sleep(0.01)
+        await original_sleep(0)
 
     mock_sleep.side_effect = fake_sleep
 
@@ -296,8 +300,12 @@ async def test_mcp_wait(mock_sleep, mock_fetch, setup_env):
             assert data["result"]["status"] == "success"
 
 
+@patch("api.providers.github.GitHubProvider.fetch_logs")
 @patch("api.providers.github.GitHubProvider.fetch_status")
-def test_mcp_tools_list_and_sha_run_id_targeting(mock_fetch, setup_env):
+def test_mcp_tools_list_and_sha_run_id_targeting(
+    mock_fetch, mock_fetch_logs, setup_env
+):
+    mock_fetch_logs.return_value = "mocked run 555 log"
     headers, _ = setup_env
     storage.add_repo("github", "testowner", "testrepo", None, "wf_1", None, "main")
 

@@ -712,12 +712,20 @@ def test_oauth_security_hardening_invariants():
     # 5. Client eviction cap
     from api.routers.oauth import oauth_manager
 
-    for i in range(MAX_REGISTERED_CLIENTS + 5):
-        oauth_manager.register_client(
-            f"Client-{i}", ["http://localhost:8080/cb"], "none"
-        )
-    data = oauth_manager._load_nolock()
-    assert len(data["clients"]) <= MAX_REGISTERED_CLIENTS
+    monkeypatch_cap = 10
+    orig_cap = MAX_REGISTERED_CLIENTS
+    import api.routers.oauth as oauth_mod
+
+    oauth_mod.MAX_REGISTERED_CLIENTS = monkeypatch_cap
+    try:
+        for i in range(monkeypatch_cap + 5):
+            oauth_manager.register_client(
+                f"Client-{i}", ["http://localhost:8080/cb"], "none"
+            )
+        data = oauth_manager._load_nolock()
+        assert len(data["clients"]) <= monkeypatch_cap
+    finally:
+        oauth_mod.MAX_REGISTERED_CLIENTS = orig_cap
 
 
 def test_oauth_parameter_bounds():

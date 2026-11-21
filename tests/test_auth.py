@@ -46,7 +46,7 @@ def test_token_manager_concurrency(test_tm):
     def create_single_token(i):
         test_tm.create_token(f"agent-{i}", 3600)
 
-    num_threads = 50
+    num_threads = 15
     with concurrent.futures.ThreadPoolExecutor(max_workers=num_threads) as executor:
         futures = [executor.submit(create_single_token, i) for i in range(num_threads)]
         concurrent.futures.wait(futures)

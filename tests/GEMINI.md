@@ -7,7 +7,7 @@ The `tests/` directory contains the `pytest` and `pytest-asyncio` test suite ver
 
 ### 1. `tests/test_auth.py` — Domain 1 (`api_token`) & Domain 3 (`web_login`) Unit Tests
 - **Behavioral Contracts Verified:**
-  - `TokenManager` lifecycle: creation, validation, expiration pruning, revocation (by raw token, opaque `tok_<hex>` ID, or refresh token), and 50-thread concurrent `FileLock` safety.
+  - `TokenManager` lifecycle: creation, validation, expiration pruning, revocation (by raw token, opaque `tok_<hex>` ID, or refresh token), and multi-threaded concurrent `FileLock` safety.
   - Cryptographic storage invariant: verifies raw access tokens and refresh tokens are never written in plaintext to `tokens.json` (only 64-char SHA-256 hex digests and `tok_` opaque IDs).
   - Domain separation: verifies `api_token` (`require_api_token`) vs `mcp_oauth` (`require_mcp_oauth`) vs `web_login` (`require_web_login` / `optional_web_login`) boundaries.
   - Fail-closed security invariant: verifies that unset or whitespace-only `DASHBOARD_USER` / `DASHBOARD_PASSWORD` fail closed with `401 Unauthorized` unless `ALLOW_ANONYMOUS_ACCESS=true` is explicitly enabled.

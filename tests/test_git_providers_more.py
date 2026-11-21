@@ -301,6 +301,31 @@ async def test_github_redirect_strips_authorization_and_validates_slugs(mock_get
 
 
 @pytest.mark.asyncio
+@patch("api.providers.github.httpx.AsyncClient.get")
+async def test_fetch_github_branches_and_workflows(mock_get):
+    provider = GitHubProvider("token")
+    mock_branches = MagicMock(status_code=200)
+    mock_branches.json.return_value = [{"name": "main"}, {"name": "dev"}]
+    mock_get.return_value = mock_branches
+    assert await provider.fetch_branches("owner", "repo") == ["main", "dev"]
+
+    mock_err = MagicMock(status_code=404)
+    mock_get.return_value = mock_err
+    assert await provider.fetch_branches("owner", "repo") == []
+    assert await provider.fetch_branches("../bad", "repo") == []
+
+    mock_wfs = MagicMock(status_code=200)
+    mock_wfs.json.return_value = {
+        "workflows": [{"id": 10, "name": "CI", "path": ".github/workflows/ci.yml"}]
+    }
+    mock_get.return_value = mock_wfs
+    assert await provider.get_workflows("owner", "repo") == [{"id": "10", "name": "CI"}]
+    mock_get.return_value = mock_err
+    assert await provider.get_workflows("owner", "repo") == []
+    assert await provider.get_workflows("../bad", "repo") == []
+
+
+@pytest.mark.asyncio
 @patch("api.providers.forgejo.httpx.AsyncClient.get")
 async def test_forgejo_validates_slugs(mock_get):
     provider = ForgejoProvider("fg_secret", "http://forgejo.internal")
