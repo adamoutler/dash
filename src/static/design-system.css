@@ -97,9 +97,7 @@
         --progress-bg: rgba(255,255,255,0.1);
     }
 
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .provider-icon.provider-github,
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .provider-icon.provider-forgejo,
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .provider-icon.provider-gitea {
+    :root:not([data-theme="light"]):not([data-theme="dark"]) .provider-icon.provider-github {
         filter: brightness(0) invert(1);
     }
 }
@@ -151,9 +149,7 @@
     --progress-bg: rgba(255,255,255,0.1);
 }
 
-[data-theme="dark"] .provider-icon.provider-github,
-[data-theme="dark"] .provider-icon.provider-forgejo,
-[data-theme="dark"] .provider-icon.provider-gitea {
+[data-theme="dark"] .provider-icon.provider-github {
     filter: brightness(0) invert(1);
 }
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="22" height="22" fill="none">
+    <title>Forgejo / Gitea</title>
+    <path d="M4.5 14.5V5.5a3 3 0 013-3h5" stroke="#fa5252" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M4.5 10.5a3 3 0 013-3h5" stroke="#ff922b" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="4.5" cy="14.5" r="2.1" fill="#fa5252"/>
+    <circle cx="12.5" cy="2.5" r="2.1" fill="#fa5252"/>
+    <circle cx="12.5" cy="7.5" r="2.1" fill="#ff922b"/>
+</svg>

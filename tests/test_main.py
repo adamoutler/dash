@@ -57,9 +57,23 @@ def test_status_indicator_sizing_css():
 
 
 def test_img_jenkins_svg():
-    res = client.get("/img/jenkins.svg")
-    assert res.status_code == 200
-    assert "image/svg+xml" in res.headers["content-type"]
+    for icon_name in ("jenkins.svg", "github.svg", "forgejo.svg"):
+        res = client.get(f"/img/{icon_name}")
+        assert res.status_code == 200
+        assert "image/svg+xml" in res.headers["content-type"]
+
+    index_res = client.get("/")
+    assert index_res.status_code == 200
+    assert "/assets/img/favicon.svg" not in index_res.text
+    assert "/img/github.svg" in index_res.text
+    assert "/img/forgejo.svg" in index_res.text
+    assert "/img/jenkins.svg" in index_res.text
+    assert "stopStatusPolling();" in index_res.text
+
+    oauth_js = client.get("/static/oauth-notify.js")
+    assert oauth_js.status_code == 200
+    assert "if (!isUserAuthenticated())" in oauth_js.text
+    assert "stopOAuthPolling();" in oauth_js.text
 
 
 def test_static_html_templates_blocked_unauthenticated():

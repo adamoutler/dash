@@ -6,7 +6,10 @@ const STATIC_ASSETS = [
     '/manifest.json',
     '/static/img/icon-192.png',
     '/static/img/icon-512.png',
-    '/static/img/maskable-icon.png'
+    '/static/img/maskable-icon.png',
+    '/img/github.svg',
+    '/img/forgejo.svg',
+    '/img/jenkins.svg'
 ];
 
 self.addEventListener('install', event => {

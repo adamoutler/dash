@@ -9,6 +9,8 @@ Contains graphical assets and icons used by the frontend UI, manifest, and MCP/O
 - `icon-512.png`: 512x512 high-resolution brand logo.
 - `maskable-icon.png`: Maskable icon for PWA web manifest.
 - `jenkins.svg`: Official Jenkins SVG icon used in UI.
+- `github.svg`: Official GitHub Octocat SVG icon served locally to prevent external subresource requests.
+- `forgejo.svg`: Official Forgejo/Gitea SVG icon served locally to prevent cross-origin `favicon.svg` 404s and Chrome Local Network Access (PNA) blocks on private git servers.
 
 ## Dependencies
 - None.

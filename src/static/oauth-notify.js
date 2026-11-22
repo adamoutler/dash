@@ -2,7 +2,35 @@
     const POLL_INTERVAL_MS = 3000;
     let containerEl = null;
     let isPolling = false;
+    let pollTimerId = null;
     const inFlightDecisions = new Set();
+
+    function isUserAuthenticated() {
+        return window.isAuthenticated === true ||
+            Boolean(document.body && document.body.getAttribute('data-authenticated') === 'true');
+    }
+
+    function stopOAuthPolling() {
+        if (pollTimerId) {
+            clearInterval(pollTimerId);
+            pollTimerId = null;
+        }
+        if (containerEl) {
+            containerEl.innerHTML = '';
+            containerEl.style.display = 'none';
+        }
+    }
+
+    function startOAuthPolling() {
+        if (!isUserAuthenticated()) {
+            stopOAuthPolling();
+            return;
+        }
+        checkPendingOAuth();
+        if (!pollTimerId) {
+            pollTimerId = setInterval(checkPendingOAuth, POLL_INTERVAL_MS);
+        }
+    }
 
     function formatCallbackOrigin(uri) {
         if (!uri) return '';
@@ -247,6 +275,10 @@
     }
 
     async function checkPendingOAuth() {
+        if (!isUserAuthenticated()) {
+            stopOAuthPolling();
+            return;
+        }
         if (isPolling) return;
         isPolling = true;
         try {
@@ -255,6 +287,14 @@
                 credentials: 'same-origin',
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });
+            if (res.status === 401 || res.status === 403) {
+                window.isAuthenticated = false;
+                if (document.body) {
+                    document.body.setAttribute('data-authenticated', 'false');
+                }
+                stopOAuthPolling();
+                return;
+            }
             if (!res.ok) {
                 if (containerEl) containerEl.style.display = 'none';
                 return;
@@ -271,13 +311,16 @@
     }
 
     window.checkPendingOAuth = checkPendingOAuth;
+    window.startOAuthPolling = startOAuthPolling;
+    window.stopOAuthPolling = stopOAuthPolling;
     window.handleOAuthDecision = handleOAuthDecision;
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', checkPendingOAuth);
-    } else {
-        checkPendingOAuth();
+    if (isUserAuthenticated()) {
+        startOAuthPolling();
     }
-    setInterval(checkPendingOAuth, POLL_INTERVAL_MS);
-    window.addEventListener('focus', checkPendingOAuth);
+    window.addEventListener('focus', () => {
+        if (isUserAuthenticated()) {
+            checkPendingOAuth();
+        }
+    });
 })();

@@ -217,10 +217,15 @@
                     document.querySelectorAll('.edit-btn, .delete-btn').forEach(el => {
                         el.style.display = '';
                     });
-                    if (window.checkPendingOAuth) {
+                    if (window.startOAuthPolling) {
+                        window.startOAuthPolling();
+                    } else if (window.checkPendingOAuth) {
                         window.checkPendingOAuth();
                     }
                 } else {
+                    if (window.stopOAuthPolling) {
+                        window.stopOAuthPolling();
+                    }
                     if (loginBtn) loginBtn.style.display = 'inline-block';
                     if (logoutBtn) logoutBtn.style.display = 'none';
                     if (configBtn) configBtn.style.display = 'none';
@@ -309,6 +314,7 @@
                 await checkAuthStatus();
                 await fetchProviders();
                 await fetchStatuses();
+                startStatusPolling();
                 if (redirectTarget) {
                     window.location.href = redirectTarget;
                 }
@@ -839,10 +845,25 @@
         });
     }
 
+    let statusPollInterval = null;
+
+    function stopStatusPolling() {
+        if (statusPollInterval) {
+            clearInterval(statusPollInterval);
+            statusPollInterval = null;
+        }
+    }
+
+    function startStatusPolling() {
+        stopStatusPolling();
+        statusPollInterval = setInterval(fetchStatuses, 15000);
+    }
+
     async function fetchStatuses() {
         try {
             const res = await fetch('/api/status', { cache: 'no-store' });
-            if (res.status === 401) {
+            if (res.status === 401 || res.status === 403) {
+                stopStatusPolling();
                 const list = document.getElementById('repoList');
                 list.innerHTML = '<div style="padding: 20px; text-align: center; color: #cb2431;">Authentication required. Please refresh the page to login.</div>';
                 return;
@@ -900,21 +921,14 @@
             const branchDisplay = item.branch ? ` <span style="font-size: 14px; color: #586069; font-weight: normal;">[${item.branch}]</span>` : '';
             const displayName = item.display_name ? item.display_name : (item.provider === 'jenkins' ? item.repo : `${item.owner}/${item.repo}`);
 
-            let baseUrl = '';
-            try {
-                baseUrl = new URL(item.repo_url !== '#' ? item.repo_url : item.url).origin;
-            } catch (e) {
-                baseUrl = 'https://github.com';
-            }
-
-            let iconSrc = `${baseUrl}/favicon.ico`;
-            if (item.provider === 'forgejo') {
-                iconSrc = `${baseUrl}/assets/img/favicon.svg`;
+            let iconSrc = '/img/github.svg';
+            if (item.provider === 'forgejo' || item.provider === 'gitea') {
+                iconSrc = '/img/forgejo.svg';
             } else if (item.provider === 'jenkins') {
                 iconSrc = '/img/jenkins.svg';
             }
 
-            const faviconHtml = `<img src="${iconSrc}" class="provider-icon provider-${item.provider}" style="width: 18px; height: 18px; margin-right: 8px; vertical-align: middle; flex-shrink: 0;" onerror="if(this.src!=='/img/jenkins.svg'&&'${item.provider}'==='jenkins'){this.src='/img/jenkins.svg';}else{this.style.display='none';}">`;
+            const faviconHtml = `<img src="${iconSrc}" alt="${item.provider}" class="provider-icon provider-${item.provider}" style="width: 18px; height: 18px; margin-right: 8px; vertical-align: middle; flex-shrink: 0;">`;
             const rawCommitMsg = item.commit_message || 'No commit info';
             const safeCommitMsg = String(rawCommitMsg)
                 .replace(/&/g, '&amp;')
@@ -1074,11 +1088,10 @@
         await checkAuthStatus();
         fetchProviders();
         fetchVersion();
-        fetchStatuses();
+        await fetchStatuses();
+        startStatusPolling();
     })();
 
-    // Poll every 15s
-    setInterval(fetchStatuses, 15000);
     setInterval(updateProgress, 1000);
 
     async function fetchLogs(provider, owner, repo, workflowId, branch) {

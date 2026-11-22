@@ -31,7 +31,7 @@ The `src/static/` directory contains all frontend HTML, CSS, JavaScript, service
 ### 3. `oauth_authorize.html` & `oauth-notify.js` — Domain 2 MCP OAuth Consent & Live Approval Popup
 - **Behavioral Contract:**
   - `oauth_authorize.html`: Served at `GET /oauth/authorize` for MCP clients initiating an OAuth 2.0 + PKCE (`S256`) authorization request. Validates the redirect URI client-side (`isSafeRedirectUri` allowing only `https:` or `http://localhost|127.0.0.1|[::1]`), submits the user's identifier to `POST /oauth/authorize`, displays the human-verifiable `user_code` (`DASH-XXXX-XXXX`), and polls `GET /oauth/authorize/status/{request_id}?poll_token=...` every 1.5s until approved, denied, or expired.
-  - `oauth-notify.js`: Polls `GET /api/oauth/pending` every 3s when an administrator is logged into the web UI, rendering an accessible live notification toast (`#oauth-popup-container`, `aria-live="polite"`) to approve or deny incoming MCP OAuth requests from any screen.
+  - `oauth-notify.js`: Polls `GET /api/oauth/pending` every 3s **only** when an administrator is logged into the web UI (`window.isAuthenticated === true` / `data-authenticated="true"`), stopping immediately if logged out or on `401`/`403` to avoid unauthenticated polling errors until page refresh or login. Renders an accessible live notification toast (`#oauth-popup-container`, `aria-live="polite"`) to approve or deny incoming MCP OAuth requests from any screen.
 - **Failure Modes:**
   - Rejects unsafe `redirect_uri` schemes (e.g., `javascript:`, `data:`, or external plain `http:`) on cancel/redirect to prevent open-redirect and XSS attacks.
 
