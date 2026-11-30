@@ -31,7 +31,7 @@ The `src/api/routers/` package defines the FastAPI route handlers for the Dashbo
 - **Endpoints:** `GET/HEAD/POST/DELETE /mcp`, `GET/HEAD/POST/DELETE /sse`, and root `/` MCP discovery/JSON-RPC dispatch.
 - **Behavioral Contract:**
   - Protected by `get_mcp_user` (`require_mcp_oauth`), which challenges unauthenticated requests with RFC 9728 `WWW-Authenticate` and `Link` headers.
-  - Exposes MCP tools `get_status`, `get_logs`, `get_branches`, and `wait` over JSON-RPC 2.0 (`2024-11-05`, `2025-03-26`, `2025-06-18`) and SSE streamable-HTTP transport.
+  - Exposes MCP tools `get_status`, `get_logs`, `get_branches`, and `wait` over JSON-RPC 2.0 (`2024-11-05`, `2025-03-26`, `2025-06-18`) using pure Streamable HTTP (`POST /mcp`). Authenticated `GET` requests requesting a standalone SSE stream (`Accept: text/event-stream` or `Mcp-Session-Id`) return `405 Method Not Allowed` with `Allow: POST, DELETE, HEAD` per the MCP Streamable HTTP specification.
 - **Performance Expectations:**
   - `wait` streams whitespace keepalives every 10s (up to `MAX_WAIT_ITERATIONS = 360`) until a build reaches a terminal state.
 - **Failure Modes:**

@@ -306,9 +306,16 @@ def test_full_oauth_approval_and_mcp_access_flow():
     assert get_mcp.json()["status"] == "authenticated"
     assert "icons" in get_mcp.json()["serverInfo"]
 
+    # Standalone SSE stream probes must return 405 per MCP Streamable HTTP spec
+    # so clients disable SSE and use pure POST /mcp without retry loops.
     sse_mcp = client.get("/mcp", headers={**headers, "Accept": "text/event-stream"})
-    assert sse_mcp.status_code == 200
-    assert "text/event-stream" in sse_mcp.headers["content-type"]
+    assert sse_mcp.status_code == 405
+    assert "POST" in sse_mcp.headers.get("allow", "")
+
+    sse_mcp_upper = client.get(
+        "/mcp", headers={**headers, "Accept": "TEXT/EVENT-STREAM"}
+    )
+    assert sse_mcp_upper.status_code == 405
 
     assert client.get("/icon.png").status_code == 200
     assert client.get("/favicon.png").status_code == 200
@@ -326,6 +333,26 @@ def test_full_oauth_approval_and_mcp_access_flow():
     assert init_mcp.status_code == 200
     assert init_mcp.json()["result"]["protocolVersion"] == "2025-03-26"
     assert "Mcp-Session-Id" in init_mcp.headers
+    session_id = init_mcp.headers["Mcp-Session-Id"]
+
+    # Post-initialize standalone SSE stream GET with Mcp-Session-Id must also return 405
+    sess_get = client.get(
+        "/mcp",
+        headers={
+            **headers,
+            "Mcp-Session-Id": session_id,
+            "Accept": "text/event-stream",
+        },
+    )
+    assert sess_get.status_code == 405
+    assert "POST" in sess_get.headers.get("allow", "")
+
+    # Even without Accept: text/event-stream, GET with Mcp-Session-Id returns 405
+    sess_get_plain = client.get(
+        "/mcp",
+        headers={**headers, "Mcp-Session-Id": session_id},
+    )
+    assert sess_get_plain.status_code == 405
 
     notif_mcp = client.post(
         "/mcp",

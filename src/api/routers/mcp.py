@@ -940,6 +940,16 @@ async def mcp_discovery_probe(
     request: Request,
     user: Annotated[str, Depends(require_mcp_oauth)],
 ):
+    """Handle authenticated MCP Streamable HTTP probe, session close, and SSE rejection.
+
+    Behavioral Contract:
+    - Unauthenticated requests are rejected upstream by `require_mcp_oauth` with 401 + RFC 9728 headers.
+    - `HEAD` returns 200 OK; `DELETE` closes the session.
+    - `GET` requests asking for a standalone SSE stream (`Accept: text/event-stream` or carrying
+      `Mcp-Session-Id`) return `405 Method Not Allowed` with `Allow: POST, DELETE, HEAD` per the
+      MCP Streamable HTTP specification, signaling pure `POST` Streamable HTTP without SSE.
+    - Plain authenticated `GET` capability probes (without SSE or session headers) return JSON metadata.
+    """
     safe_ip = (
         str(getattr(getattr(request, "client", None), "host", "unknown"))
         .replace("\r", "")
@@ -973,12 +983,12 @@ async def mcp_discovery_probe(
         return Response(status_code=200)
     if request.method == "DELETE":
         return {"status": "closed"}
-    accept = request.headers.get("accept", "")
-    if "text/event-stream" in accept:
+    accept = request.headers.get("accept", "").lower()
+    has_session = bool(request.headers.get("mcp-session-id"))
+    if "text/event-stream" in accept or has_session:
         return Response(
-            content=": mcp-stream-ready\n\n",
-            media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache"},
+            status_code=405,
+            headers={"Allow": "POST, DELETE, HEAD"},
         )
     return {
         "mcp_version": "2024-11-05",
