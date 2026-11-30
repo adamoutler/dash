@@ -113,7 +113,85 @@ def test_mcp_project_not_found(setup_env):
     data = response.json()
     assert "result" in data
     assert "content" in data["result"]
-    assert "Repo 'nonexistent' not found" in data["result"]["content"][0]["text"]
+    text = data["result"]["content"][0]["text"]
+    assert "Repo 'nonexistent' not found" in text
+    assert "🐙 github (GitHub)" in text
+    assert "🍵 forgejo / gitea (Forgejo/Gitea)" in text
+    assert "🤵 jenkins (Jenkins)" in text
+
+
+def test_mcp_help_includes_exact_provider_strings(setup_env):
+    headers, _ = setup_env
+    storage.add_repo("github", "octo", "dash", None, None, None)
+    storage.add_repo("forgejo", "tea", "cossh", None, None, None)
+    storage.add_repo("gitea", "gt", "kanban", None, None, None)
+    storage.add_repo(
+        "jenkins",
+        "Updates/dashDeploy",
+        "https://ci.example/job/Updates/job/dashDeploy",
+        None,
+        None,
+        None,
+    )
+
+    response = client.post(
+        "/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "id": 201,
+            "params": {"name": "get_status", "arguments": {"repo": "help"}},
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    text = response.json()["result"]["content"][0]["text"]
+    assert "🐙 octo/dash (github)" in text
+    assert "🍵 tea/cossh (forgejo)" in text
+    assert "🍵 gt/kanban (gitea)" in text
+    assert "🤵 Updates/dashDeploy (jenkins)" in text
+    assert "Providers (exact `provider` parameter values):" in text
+    assert "🐙 github (GitHub)" in text
+    assert "🍵 forgejo / gitea (Forgejo/Gitea)" in text
+    assert "🤵 jenkins (Jenkins)" in text
+
+
+@patch("api.providers.github.GitHubProvider.fetch_status")
+def test_mcp_provider_matching_is_case_insensitive_and_duration_separated(
+    mock_fetch, setup_env
+):
+    headers, _ = setup_env
+    mock_fetch.return_value = {
+        "url": "http://example.com",
+        "repo_url": "http://repo.com",
+        "commit_message": "polish mcp",
+        "started_at": "2026-11-30T03:11:05Z",
+        "expected_duration_sec": 200,
+        "status": "success",
+    }
+    storage.add_repo("github", "octo", "shared", None, None, None)
+    storage.add_repo("forgejo", "octo", "shared", None, None, None)
+
+    response = client.post(
+        "/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "id": 202,
+            "params": {
+                "name": "get_status",
+                "arguments": {"repo": "octo/shared", "provider": "GitHub"},
+            },
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert "error" not in data
+    content = data["result"]["content"][0]["text"]
+    assert "started: 2026-11-30T03:11:05Z\n" in content
+    assert "duration: 210s\n" in content
+    assert "started: 2026-11-30T03:11:05Z 210s" not in content
 
 
 def test_mcp_tools_list(setup_env):

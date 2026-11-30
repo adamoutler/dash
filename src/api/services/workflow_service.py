@@ -250,8 +250,8 @@ class WorkflowService:
             "in_progress": "Running",
             "unknown": "Unknown",
         }.get(raw_status, raw_status.capitalize())
-        duration_info = (
-            f" {int(res_obj['expected_duration_sec'] * 1.05)}s"
+        duration_line = (
+            f"\nduration: {int(res_obj['expected_duration_sec'] * 1.05)}s"
             if res_obj.get("expected_duration_sec")
             else ""
         )
@@ -270,7 +270,8 @@ class WorkflowService:
             f"repo: {display_name}"
             f"{run_line}"
             f"{sha_line}\n"
-            f"started: {res_obj.get('started_at') or 'N/A'}{duration_info}\n"
+            f"started: {res_obj.get('started_at') or 'N/A'}"
+            f"{duration_line}\n"
             f"commit: {res_obj.get('commit_message') or 'N/A'}\n"
             f"log: {log_link}"
         )

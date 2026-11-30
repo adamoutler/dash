@@ -19,7 +19,32 @@ logger = logging.getLogger("api.mcp")
 router = APIRouter(tags=["mcp"])
 storage = RepoStorage()
 
-DESC_PROVIDER = "Optional provider name."
+DESC_PROVIDER = (
+    "Optional provider name (e.g. 'github', 'forgejo', 'gitea', 'jenkins') "
+    "to disambiguate repos."
+)
+PROVIDER_EMOJIS = {
+    "github": "🐙",
+    "forgejo": "🍵",
+    "gitea": "🍵",
+    "jenkins": "🤵",
+}
+REPO_HELP_LEGEND = (
+    "\n\nField Definitions:\n"
+    "✅ Pass | ❌ Fail | 🏃 Running | ❓ Unknown\n"
+    "started | duration (expected) | commit | log\n\n"
+    "Providers (exact `provider` parameter values):\n"
+    "🐙 github (GitHub) | 🍵 forgejo / gitea (Forgejo/Gitea) | "
+    "🤵 jenkins (Jenkins) | ⚒️ other"
+)
+WORKFLOW_HELP_LEGEND = (
+    "\n\nField Definitions:\n"
+    "✅ Pass | ❌ Fail | 🏃 Running | ❓ Unknown\n"
+    "started | duration (expected) | commit | log\n\n"
+    "Providers (exact `provider` parameter values):\n"
+    "🐙 github (GitHub) | 🍵 forgejo / gitea (Forgejo/Gitea) | "
+    "🤵 jenkins (Jenkins) | ⚒️ workflow"
+)
 DESC_REPO = (
     "The name or owner/name of the repository. Use 'help' to list available repos."
 )
@@ -511,7 +536,7 @@ def _get_tools_list_response(req_id: Any, base_url: str = "") -> dict:
                             },
                             "repo": {
                                 "type": "string",
-                                "description": "The name or owner/name of the repository.",
+                                "description": DESC_REPO,
                             },
                         },
                         "required": ["repo"],
@@ -550,19 +575,27 @@ def _get_tools_list_response(req_id: Any, base_url: str = "") -> dict:
     }
 
 
+def _format_valid_repos(repos: list) -> list[str]:
+    formatted: list[str] = []
+    for r in repos:
+        provider = r.get("provider") or ""
+        emoji = PROVIDER_EMOJIS.get(provider, "⚒️")
+        name = (
+            r.get("owner") or format_jenkins_repo(r.get("repo", ""))
+            if provider == "jenkins"
+            else f"{r['owner']}/{r['repo']}"
+        )
+        suffix = f" ({provider})" if provider else ""
+        formatted.append(f"{emoji} {name}{suffix}")
+    return formatted
+
+
 def _handle_help_request(
     repo: str, workflow: str, repos: list, req_id: Any
 ) -> dict | None:
     if repo == "help":
-        provider_emojis = {"github": "🐙", "forgejo": "🍵", "jenkins": "🤵"}
-        valid_repos = [
-            f"{provider_emojis.get(r.get('provider'), '⚒️')} {r.get('owner') or format_jenkins_repo(r.get('repo', ''))}"
-            if r.get("provider") == "jenkins"
-            else f"{provider_emojis.get(r.get('provider'), '⚒️')} {r['owner']}/{r['repo']}"
-            for r in repos
-        ]
-        legend = "\n\nField Definitions:\n✅ Success | ❌ Failure | 🏃 Running | ❓ Unknown\nStarted | Expected Duration | Commit Message\n\nProviders:\n🐙 GitHub | 🍵 Forgejo/Gitea | 🤵 Jenkins | ⚒️ Other"
-        help_text = f"valid_repos: [{', '.join(valid_repos)}]" + legend
+        valid_repos = _format_valid_repos(repos)
+        help_text = f"valid_repos: [{', '.join(valid_repos)}]" + REPO_HELP_LEGEND
         return {
             "jsonrpc": "2.0",
             "id": req_id,
@@ -586,9 +619,7 @@ def _handle_help_request(
             for r in repos
             if r["repo"] == target_repo or f"{r['owner']}/{r['repo']}" == target_repo
         ]
-        legend = (
-            "\n\nField Definitions:\n✅ Success | ❌ Failure | 🏃 Running | ❓ Unknown"
-        )
+        legend = "\n\nField Definitions:\n✅ Pass | ❌ Fail | 🏃 Running | ❓ Unknown"
         help_text = f"valid_workflows: [{', '.join(valid_workflows)}]" + legend
         return {
             "jsonrpc": "2.0",
@@ -604,7 +635,9 @@ def _is_repo_match(r: dict, repo: str, provider_arg: str) -> bool:
         or f"{r['owner']}/{r['repo']}" == repo
         or (r.get("provider") == "jenkins" and r["owner"] == repo)
     )
-    provider_match = not provider_arg or r["provider"] == provider_arg
+    provider_match = (
+        not provider_arg or r["provider"].lower() == provider_arg.strip().lower()
+    )
     return repo_match and provider_match
 
 
@@ -651,10 +684,9 @@ def _handle_repo_not_found(
             for r in repos
             if _is_repo_match(r, repo, provider_arg)
         ]
-        legend = "\n\nField Definitions:\n✅ Success | ❌ Failure | 🏃 Running | ❓ Unknown\nStarted | Expected Duration | Commit Message\n\nProviders:\n🐙 GitHub | 🍵 Forgejo/Gitea | 🤵 Jenkins | ⚒️ Workflow"
         help_text = (
             f"Workflow '{workflow}' not found for repo '{repo}'.\n```yaml\nvalid_workflows: [{', '.join(valid_workflows)}]\n```\n"
-            + legend
+            + WORKFLOW_HELP_LEGEND
         )
         return {
             "jsonrpc": "2.0",
@@ -662,16 +694,10 @@ def _handle_repo_not_found(
             "result": {"content": [{"type": "text", "text": help_text}]},
         }
 
-    provider_emojis = {"github": "🐙", "forgejo": "🍵", "jenkins": "🤵"}
-    valid_repos = [
-        f"{provider_emojis.get(r.get('provider'), '⚒️')} {r.get('owner') or format_jenkins_repo(r.get('repo', ''))}"
-        if r.get("provider") == "jenkins"
-        else f"{provider_emojis.get(r.get('provider'), '⚒️')} {r['owner']}/{r['repo']}"
-        for r in repos
-    ]
-    legend = "\n\nField Definitions:\n✅ Success | ❌ Failure | 🏃 Running | ❓ Unknown\nStarted | Expected Duration | Commit Message\n\nProviders:\n🐙 GitHub | 🍵 Forgejo/Gitea | 🤵 Jenkins | ⚒️ Other"
+    valid_repos = _format_valid_repos(repos)
     help_text = (
-        f"Repo '{repo}' not found.\nvalid_repos: [{', '.join(valid_repos)}]\n" + legend
+        f"Repo '{repo}' not found.\nvalid_repos: [{', '.join(valid_repos)}]\n"
+        + REPO_HELP_LEGEND
     )
     return {
         "jsonrpc": "2.0",

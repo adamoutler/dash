@@ -129,12 +129,17 @@ def test_format_status_yaml(workflow_service):
     output = workflow_service.format_status_yaml(res_obj, "github", "owner", "repo")
     assert "Pass" in output
     assert "105s" in output
+    assert "started: 12:00\n" in output
+    assert "duration: 105s\n" in output
+    assert "started: 12:00 105s" not in output
     assert "owner/repo" in output
 
     res_obj2 = {"status": "unknown", "display_name": "custom_name"}
     output2 = workflow_service.format_status_yaml(res_obj2, "github", "owner", "repo")
     assert "custom_name" in output2
     assert "Unknown" in output2
+    assert "started: N/A\n" in output2
+    assert "duration:" not in output2
 
 
 @pytest.mark.asyncio
