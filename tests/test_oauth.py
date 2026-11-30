@@ -338,15 +338,15 @@ def test_full_oauth_approval_and_mcp_access_flow():
     )
     assert init_mcp.status_code == 200
     assert init_mcp.json()["result"]["protocolVersion"] == "2025-03-26"
-    assert "Mcp-Session-Id" in init_mcp.headers
-    session_id = init_mcp.headers["Mcp-Session-Id"]
+    # Stateless Streamable HTTP: omit Mcp-Session-Id so clients never open standalone SSE streams
+    assert "Mcp-Session-Id" not in init_mcp.headers
 
-    # Post-initialize standalone SSE stream GET with Mcp-Session-Id must also return 405
+    # Any standalone SSE stream GET with Mcp-Session-Id must still return 405
     sess_get = client.get(
         "/mcp",
         headers={
             **headers,
-            "Mcp-Session-Id": session_id,
+            "Mcp-Session-Id": "mcp_sess_client_supplied",
             "Accept": "text/event-stream",
         },
     )
@@ -356,7 +356,7 @@ def test_full_oauth_approval_and_mcp_access_flow():
     # Even without Accept: text/event-stream, GET with Mcp-Session-Id returns 405
     sess_get_plain = client.get(
         "/mcp",
-        headers={**headers, "Mcp-Session-Id": session_id},
+        headers={**headers, "Mcp-Session-Id": "mcp_sess_client_supplied"},
     )
     assert sess_get_plain.status_code == 405
 
@@ -366,6 +366,7 @@ def test_full_oauth_approval_and_mcp_access_flow():
         json={"jsonrpc": "2.0", "method": "notifications/initialized"},
     )
     assert notif_mcp.status_code == 202
+    assert "Mcp-Session-Id" not in notif_mcp.headers
 
     res_list = client.post(
         "/mcp",

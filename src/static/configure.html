@@ -81,7 +81,7 @@
     <div class="section" id="tokens-section">
         <h2 style="margin-top: 0;">API Bearer Tokens</h2>
         <p style="margin-top: 0; color: var(--text-secondary); font-size: 0.9rem;">
-            Create and manage static API Bearer Tokens for programmatic <code>/api/*</code> endpoints (e.g., <code>Authorization: Bearer &lt;TOKEN&gt;</code> for scripts, CI hooks, and CLI tools).
+            Create and manage static API Bearer Tokens for programmatic <code>/api/*</code> and headless <code>/mcp</code> clients (e.g., <code>Authorization: Bearer &lt;TOKEN&gt;</code> for MCP configs, scripts, CI hooks, and CLI tools).
         </p>
         <div>
             <input type="text" id="token-name" placeholder="Token Name">
@@ -237,7 +237,7 @@
         <h2>MCP Server Connection</h2>
         <p>Use these details to connect an MCP client or programmatic API consumer:</p>
         <div><strong>MCP URL:</strong> <span id="mcp-url"></span></div>
-        <div style="margin-top: 6px;"><strong>MCP Authentication (OAuth 2.0 Required):</strong> MCP (<code>/mcp</code>) requires OAuth 2.0. Enter the URL above directly in your MCP client (such as Google Gemini App), provide your username, and approve the incoming request under <em>API / MCP OAuth 2.0 Connections</em>.</div>
+        <div style="margin-top: 6px;"><strong>MCP Authentication (API Bearer Token or OAuth 2.0):</strong> MCP (<code>/mcp</code>, stateless Streamable HTTP) supports both static API Bearer tokens (<code>Authorization: Bearer &lt;YOUR_TOKEN&gt;</code>, created under <em>API Bearer Tokens</em> above for CLI/IDE clients) and interactive OAuth 2.0 + PKCE (for clients like Google Gemini App — enter the URL above and approve the incoming request under <em>API / MCP OAuth 2.0 Connections</em>).</div>
         <div style="margin-top: 6px;"><strong>Programmatic API Authentication (Bearer Token Required):</strong> REST API endpoints (<code>/api/*</code>) require an API Bearer Token via header: <code>Authorization: Bearer &lt;YOUR_TOKEN&gt;</code></div>
     </div>
 

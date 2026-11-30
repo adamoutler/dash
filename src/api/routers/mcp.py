@@ -1042,18 +1042,16 @@ def _build_initialize_response(req: JsonRpcRequest, request: Request) -> dict[st
 async def mcp_endpoint(
     req: JsonRpcRequest,
     request: Request,
-    response: Response,
     user: Annotated[str, Depends(require_mcp_oauth)],
 ):
-    import secrets
+    """Handle stateless MCP Streamable HTTP JSON-RPC 2.0 requests.
 
-    session_id = (
-        request.headers.get("mcp-session-id")
-        if hasattr(request, "headers") and request.headers.get("mcp-session-id")
-        else f"mcp_sess_{secrets.token_hex(12)}"
-    )
-    if response is not None and hasattr(response, "headers"):
-        response.headers["Mcp-Session-Id"] = session_id
+    Behavioral Contract:
+    - Pure stateless POST Streamable HTTP: intentionally omits `Mcp-Session-Id` so
+      MCP clients never attempt to open a standalone `GET /mcp` SSE stream.
+    - Accepts both Domain 2 MCP OAuth 2.0 Bearer tokens (`mcp_oauth`) and
+      Domain 1 static API Bearer tokens (`api_token`).
+    """
     safe_ip = (
         str(getattr(getattr(request, "client", None), "host", "unknown"))
         .replace("\r", "")
@@ -1104,7 +1102,7 @@ async def mcp_endpoint(
             return _build_initialize_response(req, request)
 
         if req.method.startswith("notifications/"):
-            return Response(status_code=202, headers={"Mcp-Session-Id": session_id})
+            return Response(status_code=202)
 
         if req.method == "ping":
             return {"jsonrpc": "2.0", "id": req.id, "result": {}}
