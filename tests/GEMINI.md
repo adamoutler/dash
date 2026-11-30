@@ -15,7 +15,7 @@ The `tests/` directory contains the `pytest` and `pytest-asyncio` test suite ver
 
 ### 2. `tests/test_oauth.py` — Domain 2 (`mcp_oauth`) & Domain 4 (`web_oauth`) Integration Tests
 - **Behavioral Contracts Verified:**
-  - **RFC 9728 Challenge Headers:** Unauthenticated `HEAD`, `GET`, `POST`, and `DELETE` probes to `/mcp`, `/sse`, and `/` return `401 Unauthorized` with `WWW-Authenticate` (`resource_metadata`) and `Link` (`rel="oauth-protected-resource"`) headers.
+  - **RFC 9728 Challenge Headers:** Unauthenticated `HEAD`, `GET`, `POST`, and `DELETE` probes to `/mcp` and `/` return `401 Unauthorized` with `WWW-Authenticate` (`resource_metadata`) and `Link` (`rel="oauth-protected-resource"`) headers.
   - **Metadata Discovery:** Validates `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, and `/.well-known/openid-configuration` (root, subpath, and prefix forms).
   - **Dynamic Client Registration (RFC 7591):** Validates `POST /oauth/register`, `redirect_uri` scheme/host allowlisting, body size cap (`413` over 16KB), URI count cap (`400` over 10 URIs), and oldest-client eviction above `MAX_REGISTERED_CLIENTS` (200).
   - **PKCE S256 & Admin Approval Lifecycle:** Validates end-to-end `POST /oauth/authorize`, `poll_token` constant-time verification (`403` on wrong token, `expired` when omitted), admin approval/denial via `/api/oauth/pending/{id}/approve|deny`, single-use `authorization_code` consumption bound to `client_id` + `redirect_uri` + `code_verifier`, `refresh_token` rotation, and `/oauth/revoke`.

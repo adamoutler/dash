@@ -20,7 +20,7 @@ The `src/api/` module provides the core backend functionality for the Dashboard.
 
 ### 2. Domain 2: MCP OAuth (`mcp_oauth`, `require_mcp_oauth` / `get_mcp_user`)
 - **Behavioral Contract:**
-  - Protects the Model Context Protocol endpoints (`/mcp`, `/sse`, and root `/` MCP discovery/JSON-RPC probes).
+  - Protects the Model Context Protocol endpoints (`/mcp` and root `/` MCP discovery/JSON-RPC probes).
   - Strictly validates Bearer tokens issued via the OAuth 2.0 + PKCE (`S256`) flow (`validate_oauth_token`, where `domain == "mcp_oauth"` and `oauth == True`). Rejects Domain 1 API tokens (`api_token`) and HTTP Basic Auth on MCP routes.
   - Constructs RFC 9728 compliant challenge headers (`build_mcp_oauth_headers`) pointing to `/.well-known/oauth-protected-resource` using validated host/scheme resolution (`get_base_url` with `SAFE_HOST_RE`).
   - Supports refresh token rotation (`rotate_refresh_token`) where both access and refresh tokens are hashed with SHA-256 at rest and old tokens are atomically invalidated upon rotation.

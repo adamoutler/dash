@@ -300,7 +300,13 @@ def test_full_oauth_approval_and_mcp_access_flow():
     # 8. Use OAuth Bearer token to call /mcp (GET, HEAD, POST, DELETE)
     headers = {"Authorization": f"Bearer {access_token}"}
     assert client.head("/mcp", headers=headers).status_code == 200
-    assert client.head("/sse", headers=headers).status_code == 200
+    assert client.head("/sse", headers=headers).status_code == 404
+    assert (
+        client.post(
+            "/sse", headers=headers, json={"jsonrpc": "2.0", "method": "ping", "id": 1}
+        ).status_code
+        == 404
+    )
     get_mcp = client.get("/mcp", headers=headers)
     assert get_mcp.status_code == 200
     assert get_mcp.json()["status"] == "authenticated"

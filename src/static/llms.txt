@@ -7,7 +7,7 @@ Provide the URL to this document (`/llms.txt`) or paste its contents into your A
 Dash isolates credentials across four separate security domains so human administrators, CI scripts, and AI agents cannot escalate privileges across boundaries:
 
 1. **Domain 1 — API Token (`api_token`)**: Static `Authorization: Bearer <DASH_TOKEN>` credentials created in `/configure` under **API Bearer Tokens**. Used by CLI tools, CI log upload hooks, and `/api/*` REST endpoints (`GET /api/artifacts`, `GET /api/wait`, `POST /api/logs`, `GET /api/branches`, `GET /api/workflows`). Also accepted as a fallback Bearer credential on `/mcp` for programmatic clients; rejected on browser session endpoints (`/api/settings`).
-2. **Domain 2 — MCP OAuth (`mcp_oauth`)**: Built-in OAuth 2.0 + PKCE (`S256`) Authorization Server (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/oauth/register`, `/oauth/authorize`, `/oauth/token`) for interactive MCP clients such as Google Gemini App, Gemini CLI, and Claude. Displays verified `client_name`, `client_id`, callback origin, and requested scopes before an administrator approves the connection in `/configure` or the inline dashboard banner. MCP OAuth tokens are accepted ONLY on `/mcp`, `/sse`, and `/` MCP endpoints and are rejected on `/api/*`.
+2. **Domain 2 — MCP OAuth (`mcp_oauth`)**: Built-in OAuth 2.0 + PKCE (`S256`) Authorization Server (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/oauth/register`, `/oauth/authorize`, `/oauth/token`) for interactive MCP clients such as Google Gemini App, Gemini CLI, and Claude. Displays verified `client_name`, `client_id`, callback origin, and requested scopes before an administrator approves the connection in `/configure` or the inline dashboard banner. MCP OAuth tokens are accepted ONLY on `/mcp` and `/` MCP endpoints and are rejected on `/api/*`.
 3. **Domain 3 — Website Login (`web_login`)**: Browser session cookie (`dash_session`, `HttpOnly`, `SameSite=Lax`, CSRF-protected) issued by `POST /api/auth/login` or HTTP Basic Auth using `DASHBOARD_USER` and `DASHBOARD_PASSWORD`. Required to mutate repositories/settings or manage OAuth sessions.
 4. **Domain 4 — Website OAuth (`web_oauth`)**: Optional "Sign in with Google" OIDC Relying Party for browser administrators, restricted to verified emails listed in `web_oauth_allowed_emails` / `GOOGLE_ALLOWED_EMAILS` (with legacy `OAUTH_ALLOWED_EMAILS` fallback). Configured via `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_ALLOWED_EMAILS`.
 
@@ -33,7 +33,7 @@ By default, Dash runs with **public read-only visibility** on UI read endpoints 
 | `GET /api/wait` | Auth required | Auth required (`401`) | API Bearer (`api_token`) |
 | `GET /api/branches`, `/api/workflows`, `/api/explore/*` | Auth required | Auth required (`401`) | API Bearer (`api_token`) |
 | `GET/POST /api/settings`, `POST/DELETE /api/repos`, `/configure/*`, `/api/oauth/*` | Admin auth required | Admin auth required (`401`/`403`) | Cookie (+ `X-CSRF-Token`), Basic |
-| `POST/GET /mcp`, `/sse`, `/` (MCP) | Auth required | Auth required (`401` + RFC 9728 headers) | MCP OAuth (`mcp_oauth`) or API Bearer (`api_token`) |
+| `POST/GET /mcp`, `/` (MCP) | Auth required | Auth required (`401` + RFC 9728 headers) | MCP OAuth (`mcp_oauth`) or API Bearer (`api_token`) |
 
 ## 1. Read All Statuses
 Fetch tracked repository statuses (add `-H "Authorization: Bearer $DASH_TOKEN"` when `REQUIRE_AUTH_FOR_READS=true`, and pass optional `sha=<commit_sha>` or `run_id=<id>` to inspect an exact build instead of the latest run):
@@ -123,8 +123,8 @@ curl -N -s -H "Authorization: Bearer $DASH_TOKEN" \
 
 Streams `.` progress heartbeats while `"running"`, `"in_progress"`, `"queued"`, `"waiting"`, or `"pending"`, then prints the terminal status summary (`Status changed to ...`).
 
-## 7. Native MCP Server (`/mcp`, `/sse`, `/`)
-Connect MCP clients to `https://dash.hackedyour.info/mcp` (Streamable HTTP JSON-RPC 2.0 + SSE):
+## 7. Native MCP Server (`/mcp`, `/`)
+Connect MCP clients to `https://dash.hackedyour.info/mcp` (Streamable HTTP JSON-RPC 2.0):
 - **Authentication:** Supports **Domain 2 MCP OAuth 2.0 + PKCE (`mcp_oauth`)** AND static **Domain 1 API Bearer tokens (`api_token`)** for headless/CLI clients. Rejects HTTP Basic Auth and session cookies.
 - **Available Tools:**
   - `get_status(repo, workflow?, provider?, branch?, sha?, run_id?)`: Fetch CI/CD status (supports exact `sha` or `run_id` targeting).

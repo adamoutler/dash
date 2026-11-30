@@ -28,7 +28,7 @@ The `src/api/routers/` package defines the FastAPI route handlers for the Dashbo
 - `GET /api/auth/oauth/login` & `GET /api/auth/oauth/callback` (plus `/api/auth/google/login` and `/api/auth/google/callback` aliases): Initiates and completes the Domain 4 Google OIDC Relying Party + PKCE `S256` login flow using signed `dash_web_oauth_state` cookies (`TTL=300s`), verifying `email_verified is True` and checking case-insensitive email membership in `web_oauth_allowed_emails` (`GOOGLE_ALLOWED_EMAILS`) before issuing a `dash_session` cookie (`domain="web_oauth"`).
 
 ### 2. `mcp.py` — Domain 2: Model Context Protocol Server (`require_mcp_oauth` / `get_mcp_user`)
-- **Endpoints:** `GET/HEAD/POST/DELETE /mcp`, `GET/HEAD/POST/DELETE /sse`, and root `/` MCP discovery/JSON-RPC dispatch.
+- **Endpoints:** `GET/HEAD/POST/DELETE /mcp` and root `/` MCP discovery/JSON-RPC dispatch.
 - **Behavioral Contract:**
   - Protected by `get_mcp_user` (`require_mcp_oauth`), which challenges unauthenticated requests with RFC 9728 `WWW-Authenticate` and `Link` headers.
   - Exposes MCP tools `get_status`, `get_logs`, `get_branches`, and `wait` over JSON-RPC 2.0 (`2024-11-05`, `2025-03-26`, `2025-06-18`) using pure Streamable HTTP (`POST /mcp`). Authenticated `GET` requests requesting a standalone SSE stream (`Accept: text/event-stream` or `Mcp-Session-Id`) return `405 Method Not Allowed` with `Allow: POST, DELETE, HEAD` per the MCP Streamable HTTP specification.

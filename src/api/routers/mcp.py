@@ -930,11 +930,6 @@ def _build_server_info(request: Request) -> dict[str, Any]:
     methods=["GET", "HEAD", "DELETE"],
     include_in_schema=False,
 )
-@router.api_route(
-    "/sse",
-    methods=["GET", "HEAD", "DELETE"],
-    include_in_schema=False,
-)
 @router.delete("/", include_in_schema=False)
 async def mcp_discovery_probe(
     request: Request,
@@ -1043,7 +1038,6 @@ def _build_initialize_response(req: JsonRpcRequest, request: Request) -> dict[st
 
 
 @router.post("/mcp", summary="MCP JSON-RPC Endpoint")
-@router.post("/sse", include_in_schema=False)
 @router.post("/", include_in_schema=False)
 async def mcp_endpoint(
     req: JsonRpcRequest,
